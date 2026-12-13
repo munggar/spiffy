@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "shortcuts": [
+    { "name": "Jelajah musik", "short_name": "Jelajah", "url": "./index.html#discover", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "name": "Auvalys Web — Music Workspace",
+  "short_name": "Auvalys Web",
+  "description": "Pemutar musik lokal dengan pustaka, playlist, lirik tersinkron, chord, dan poster musik.",
+  "lang": "id-ID",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080b12",
+  "theme_color": "#080b12",
+  "categories": ["music", "entertainment", "productivity"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

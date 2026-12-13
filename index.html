@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="Pemutar musik web lokal dengan pustaka, playlist, lirik tersinkron, chord, dan poster musik.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Auvalys Web">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Auvalys Web — Music Workspace</title>
+</head>
+<body>
+  <div class="app-bg-glow"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="Auvalys Web beranda">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span><b>AUVALYS</b><small>WEB PLAYER</small></span>
+      </a>
+      <div class="side-label">MENU UTAMA</div>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        <button class="nav-item active" data-tab="home"><span class="nav-ico">⌂</span>Beranda</button>
+        <button class="nav-item" data-tab="discover"><span class="nav-ico">⌕</span>Jelajah musik</button>
+        <button class="nav-item" data-tab="library"><span class="nav-ico">▤</span>Pustaka</button>
+        <button class="nav-item" data-tab="lyrics"><span class="nav-ico">≋</span>Lirik & Chord</button>
+        <button class="nav-item" data-tab="poster"><span class="nav-ico">▧</span>Poster Studio</button>
+        <button class="nav-item" data-tab="history"><span class="nav-ico">◷</span>Riwayat</button>
+      </nav>
+      <div class="side-label side-label-spaced">KOLEKSI</div>
+      <div class="playlist-nav" id="sidebarPlaylists"><div class="empty-side">Playlist kamu akan muncul di sini.</div></div>
+      <button class="create-playlist-side" id="createPlaylistSide"><span>＋</span> Buat playlist</button>
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-tab="settings"><span class="nav-ico">⚙</span>Pengaturan</button>
+        <div class="local-note"><span class="status-dot"></span><span><b>Mode lokal</b><small>Data tersimpan di perangkat ini</small></span></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><b>AUVALYS</b></div>
+        <div class="breadcrumb"><span>WORKSPACE</span><i>/</i><b id="breadcrumbCurrent">Beranda</b></div>
+        <div class="top-actions">
+          <label class="search-box"><span>⌕</span><input id="globalSearch" type="search" placeholder="Cari lagu di pustaka..." autocomplete="off"><kbd>⌘ K</kbd></label>
+          <button class="icon-button" id="themeToggle" title="Ganti tema" aria-label="Ganti tema">☼</button>
+          <button class="avatar-button" id="profileButton" title="Penyimpanan lokal">ME</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-home">
+        <div class="welcome-row">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> MUSIC, IN YOUR SPACE</div><h1>Musikmu, <em>ruangmu.</em></h1><p class="muted">Koleksi musik pribadi dengan lirik, chord, dan cerita di balik setiap lagu.</p></div>
+          <button class="primary-button" id="addMusicHero"><span>＋</span> Tambah musik</button>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-copy"><span class="pill"><span class="tiny-pulse"></span> YOUR PERSONAL MUSIC SPACE</span><h2>Putar. Resapi.<br><em>Bagikan ceritanya.</em></h2><p>Impor koleksi audio dari perangkatmu. Semuanya diproses dan disimpan secara lokal di browser.</p><button class="ghost-button" id="heroImport">Jelajahi file audio <span>↗</span></button></div>
+          <div class="hero-art"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="vinyl"><div class="vinyl-groove"></div><div class="vinyl-center"><span>AU</span></div></div><div class="hero-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="floating-chip chip-one">♫ <span>YOUR LIBRARY</span></div><div class="floating-chip chip-two"><span class="chip-dot"></span> PLAYING LOCAL</div></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><span class="stat-icon">♫</span><div><span class="stat-number" id="statTracks">0</span><span class="stat-label">Lagu tersimpan</span></div></div>
+          <div class="stat-card"><span class="stat-icon">▤</span><div><span class="stat-number" id="statPlaylists">0</span><span class="stat-label">Playlist</span></div></div>
+          <div class="stat-card"><span class="stat-icon">◷</span><div><span class="stat-number" id="statMinutes">0m</span><span class="stat-label">Menit diputar</span></div></div>
+          <div class="stat-card"><span class="stat-icon">✦</span><div><span class="stat-number" id="statPlays">0</span><span class="stat-label">Sesi pemutaran</span></div></div>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h2>Baru ditambahkan</h2></div><button class="text-button" data-goto="library">Lihat semua <span>→</span></button></div>
+        <div class="track-list home-track-list" id="recentTracks"><div class="empty-state compact-empty"><div class="empty-disc">♫</div><b>Belum ada musik di sini</b><p>Tambahkan file MP3, M4A, WAV, FLAC, atau format audio lain dari perangkatmu.</p><button class="outline-button" id="addMusicEmpty">＋ Pilih file audio</button></div></div>
+        <div class="home-bottom-grid"><div class="tip-card"><div class="tip-symbol">✧</div><div><b>Lyrics that move with music</b><p>Tambahkan file .LRC untuk menampilkan lirik yang tersinkron dengan lagu.</p><button class="inline-link" data-goto="lyrics">Buka Lyrics Studio →</button></div></div><div class="tip-card poster-tip"><div class="tip-symbol">▧</div><div><b>Give your song a story</b><p>Buat kartu visual dari lagu favoritmu dan simpan sebagai gambar.</p><button class="inline-link" data-goto="poster">Buka Poster Studio →</button></div></div></div>
+      </section>
+
+      <section class="view" id="view-discover">
+        <div class="page-heading"><div><div class="eyebrow">YOUR NEXT FAVORITE SONG</div><h1>Jelajah <em>musik.</em></h1><p class="muted">Cari katalog Spotify dan video musik YouTube, lalu putar lewat player resmi masing-masing layanan.</p></div><span class="feature-badge">ONLINE DISCOVERY</span></div>
+        <div class="online-search-panel">
+          <form id="onlineSearchForm" class="online-search-form">
+            <label class="online-search-field"><span>⌕</span><input id="onlineSearchInput" type="search" placeholder="Cari lagu, artis, album, atau playlist..." autocomplete="off" required><button type="button" id="clearOnlineSearch" aria-label="Hapus pencarian">×</button></label>
+            <button class="primary-button" type="submit" id="onlineSearchButton">Cari musik</button>
+          </form>
+          <div class="online-filter-row"><div class="segmented"><button class="segment active" type="button" data-online-source="all">Semua sumber</button><button class="segment" type="button" data-online-source="spotify">Spotify</button><button class="segment" type="button" data-online-source="youtube">YouTube</button></div><span class="muted tiny-text" id="onlineSearchStatus">Siapkan koneksi di Pengaturan untuk mulai mencari.</span></div>
+        </div>
+        <div class="online-player-panel" id="onlinePlayerPanel" hidden>
+          <div class="online-player-heading"><div><span class="panel-kicker" id="onlinePlayerProvider">YOUTUBE PLAYER</span><h3 id="onlinePlayerTitle">Pilih musik untuk diputar</h3><p id="onlinePlayerSubtitle" class="muted small-copy"></p></div><button class="icon-button" id="closeOnlinePlayer" aria-label="Tutup pemutar">×</button></div>
+          <div id="youtubePlayerMount" class="youtube-player-mount" hidden></div>
+          <div id="spotifyEmbedMount" class="spotify-embed-mount" hidden></div>
+          <p class="provider-note">Pemutaran online menggunakan player resmi provider. Ketersediaan, iklan, wilayah, dan hak pemutaran mengikuti ketentuan layanan terkait.</p>
+        </div>
+        <div class="online-results-grid">
+          <section class="panel online-results-panel"><div class="panel-top"><div><span class="panel-kicker">SPOTIFY CATALOG</span><h3>Lagu, artis & album</h3></div><span class="provider-pill spotify-pill">Spotify</span></div><div id="spotifyResults" class="online-results-list"><div class="online-empty">Masukkan Spotify Client ID dan hubungkan akun di Pengaturan untuk mencari katalog.</div></div></section>
+          <section class="panel online-results-panel"><div class="panel-top"><div><span class="panel-kicker">YOUTUBE MUSIC DISCOVERY</span><h3>Video musik</h3></div><span class="provider-pill youtube-pill">YouTube</span></div><div id="youtubeResults" class="online-results-list"><div class="online-empty">Tambahkan YouTube Data API key di Pengaturan untuk mencari video musik.</div></div></section>
+        </div>
+        <section class="panel online-saved-panel"><div class="panel-top"><div><span class="panel-kicker">YOUR SHORTLIST</span><h3>Disimpan dari online</h3></div><span class="muted tiny-text" id="onlineSavedCount">0 item</span></div><div id="onlineSavedItems" class="online-saved-items"><div class="online-empty">Simpan hasil pencarian untuk membuat shortlist musikmu.</div></div></section>
+      </section>
+
+      <section class="view" id="view-library">
+        <div class="page-heading"><div><div class="eyebrow">YOUR SOUND, ORGANIZED</div><h1>Pustaka <em>musik.</em></h1><p class="muted">Semua file audio yang kamu impor tersimpan di perangkat ini.</p></div><button class="primary-button" id="addMusicLibrary">＋ Tambah musik</button></div>
+        <div class="library-toolbar"><div class="segmented"><button class="segment active" data-library-filter="all">Semua lagu</button><button class="segment" data-library-filter="recent">Terbaru</button></div><div class="toolbar-right"><span id="libraryCount" class="muted tiny-text">0 lagu</span><select id="sortLibrary" class="select-control" aria-label="Urutkan pustaka"><option value="recent">Terbaru</option><option value="title">Judul A–Z</option><option value="artist">Artis A–Z</option></select><label class="icon-button import-icon" for="audioInput" title="Tambah lagu">＋</label></div></div>
+        <div class="track-list" id="libraryTracks"></div>
+      </section>
+
+      <section class="view" id="view-lyrics">
+        <div class="page-heading"><div><div class="eyebrow">SING ALONG, YOUR WAY</div><h1>Lirik <em>& chord.</em></h1><p class="muted">Sinkronkan file .LRC dan atur nada chord sesuai kebutuhanmu.</p></div><span class="feature-badge">LOCAL STUDIO</span></div>
+        <div class="studio-grid">
+          <div class="panel lyrics-panel"><div class="panel-top"><div><span class="panel-kicker">01 / SYNCED LYRICS</span><h3>Lyrics Studio</h3></div><div class="lyrics-actions"><button class="small-upload" type="button" id="fetchLyricsOnline">Cari lirik online</button><label class="small-upload" for="lyricsInput">↑ Impor .LRC</label></div></div>
+            <div class="lyrics-track-info" id="lyricsTrackInfo"><div class="mini-art">♫</div><div><b id="lyricsTrackTitle">Belum ada lagu diputar</b><small id="lyricsTrackArtist">Pilih lagu untuk mulai.</small></div></div>
+            <div class="lyric-viewer" id="lyricViewer"><div class="lyrics-placeholder"><span>≋</span><b>Lirik akan tampil di sini</b><p>Impor file .LRC atau tempel lirik bertimestamp.</p></div></div>
+            <div class="lyrics-input-area"><label for="lyricsText">EDITOR LIRIK (.LRC)</label><textarea id="lyricsText" rows="5" placeholder="[00:00.00]Baris lirik pertama\n[00:04.20]Baris lirik berikutnya..."></textarea><div class="input-actions"><span class="muted tiny-text">Format timestamp: [mm:ss.xx]</span><button class="small-primary" id="saveLyrics">Simpan lirik</button></div></div>
+          </div>
+          <div class="panel chord-panel"><div class="panel-top"><div><span class="panel-kicker">02 / CHORD CONTROL</span><h3>Chord Studio</h3></div><span class="chord-icon">♬</span></div>
+            <p class="muted small-copy">Masukkan progresi chord secara manual, lalu geser nada untuk menyesuaikan dengan vokal atau capo.</p>
+            <label class="field-label" for="chordInput">PROGRESI CHORD</label><textarea id="chordInput" class="chord-input" rows="3" placeholder="Contoh: C  G  Am  F\nDm  G  C"></textarea>
+            <div class="transpose-head"><span class="field-label">TRANSPOSE</span><strong id="transposeValue">0 semitone</strong></div><div class="transpose-controls"><button class="round-control" id="transposeDown" aria-label="Turunkan nada">−</button><input type="range" id="transposeRange" min="-6" max="6" value="0"><button class="round-control" id="transposeUp" aria-label="Naikkan nada">＋</button></div>
+            <div class="chord-result"><span class="field-label">HASIL TRANSPOSISI</span><div id="transposedChords" class="transposed-chords"><span class="chord-token">C</span><span class="chord-token">G</span><span class="chord-token">Am</span><span class="chord-token">F</span></div></div>
+            <div class="capo-row"><label for="capoSelect">Capo</label><select id="capoSelect" class="select-control"><option value="0">Tidak ada</option><option value="1">Fret 1</option><option value="2">Fret 2</option><option value="3">Fret 3</option><option value="4">Fret 4</option><option value="5">Fret 5</option><option value="6">Fret 6</option></select></div>
+            <div class="notice-box"><span>ⓘ</span><p>Transposisi ini mengubah teks chord yang kamu masukkan. Pengenalan chord otomatis dari audio belum tersedia di versi web.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-poster">
+        <div class="page-heading"><div><div class="eyebrow">MAKE IT MEMORABLE</div><h1>Poster <em>studio.</em></h1><p class="muted">Ubah lagu favoritmu menjadi kartu visual untuk dibagikan.</p></div><span class="feature-badge">IMAGE EXPORT</span></div>
+        <div class="poster-layout"><div class="panel poster-controls"><div class="panel-top"><div><span class="panel-kicker">01 / CUSTOMIZE</span><h3>Atur desain</h3></div></div>
+          <label class="field-label" for="posterTrack">PILIH LAGU</label><select id="posterTrack" class="select-control wide-select"><option value="current">Lagu yang sedang diputar</option></select>
+          <label class="field-label">RASIO GAMBAR</label><div class="ratio-options"><button class="ratio-btn active" data-ratio="story">Story <b>9:16</b></button><button class="ratio-btn" data-ratio="square">Square <b>1:1</b></button><button class="ratio-btn" data-ratio="portrait">Portrait <b>4:5</b></button></div>
+          <label class="field-label" for="posterBackground">GAYA LATAR</label><div class="background-options"><button class="bg-swatch active" data-bg="aurora" title="Aurora"><i></i></button><button class="bg-swatch bg-night" data-bg="night" title="Night"><i></i></button><button class="bg-swatch bg-sunset" data-bg="sunset" title="Sunset"><i></i></button><button class="bg-swatch bg-forest" data-bg="forest" title="Forest"><i></i></button><button class="bg-swatch bg-paper" data-bg="paper" title="Paper"><i></i></button></div>
+          <label class="field-label" for="posterQuote">KUTIPAN LIRIK / PESAN</label><textarea id="posterQuote" rows="3" placeholder="Tambahkan potongan lirik favoritmu..."></textarea>
+          <label class="field-label" for="posterImageInput">FOTO LATAR (OPSIONAL)</label><label class="file-drop" for="posterImageInput"><span>↑</span><span><b>Pilih foto dari perangkat</b><small>JPG, PNG, atau WEBP</small></span></label>
+          <label class="field-label" for="posterFontColor">WARNA TEKS</label><input type="color" id="posterFontColor" value="#ffffff" class="color-input">
+          <button class="primary-button full-width" id="exportPoster">↓ Ekspor poster PNG</button><button class="outline-button full-width" id="sharePoster">Bagikan poster</button>
+        </div><div class="poster-preview-wrap"><div class="preview-label"><span>LIVE PREVIEW</span><span class="live-dot">● LIVE</span></div><div class="poster-canvas-wrap"><canvas id="posterCanvas" width="900" height="1600" aria-label="Pratinjau poster musik"></canvas></div><p class="muted tiny-text preview-footnote">Pratinjau disesuaikan dengan rasio yang dipilih. Foto hanya diproses di browser.</p></div></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="page-heading"><div><div class="eyebrow">YOUR LISTENING JOURNEY</div><h1>Riwayat <em>putar.</em></h1><p class="muted">Ringkasan sesi pemutaran yang tercatat di browser ini.</p></div><button class="outline-button" id="clearHistory">Hapus riwayat</button></div>
+        <div class="history-summary" id="historySummary"></div><div class="section-heading history-section-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Terakhir diputar</h2></div></div><div class="track-list" id="historyTracks"></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><div class="eyebrow">YOUR SPACE, YOUR RULES</div><h1>Pengaturan <em>aplikasi.</em></h1><p class="muted">Atur pengalaman dan kelola data musik lokalmu.</p></div></div>
+        <div class="settings-grid"><div class="panel setting-panel"><div class="panel-top"><div><span class="panel-kicker">APPEARANCE</span><h3>Tampilan</h3></div></div><div class="setting-row"><div><b>Tema gelap</b><small>Gunakan tampilan gelap untuk ruang musikmu.</small></div><label class="switch"><input type="checkbox" id="darkModeSwitch" checked><span></span></label></div><div class="setting-row"><div><b>Animasi visual</b><small>Kurangi gerakan untuk pengalaman yang lebih ringan.</small></div><label class="switch"><input type="checkbox" id="motionSwitch" checked><span></span></label></div></div>
+          <div class="panel setting-panel"><div class="panel-top"><div><span class="panel-kicker">LOCAL STORAGE</span><h3>Data perangkat</h3></div></div><div class="storage-meter"><div class="storage-meta"><b id="storageTrackCount">0 file audio</b><span id="storageEstimate">Penyimpanan browser</span></div><div class="meter-track"><span id="storageMeterFill"></span></div></div><div class="setting-actions"><button class="outline-button" id="exportBackup">Ekspor daftar pustaka (JSON)</button><button class="danger-button" id="clearLibrary">Hapus semua file & data</button></div></div>
+          <div class="panel setting-panel wide-setting"><div class="panel-top"><div><span class="panel-kicker">ONLINE PROVIDERS</span><h3>Koneksi layanan musik</h3></div><span class="chord-icon">⌁</span></div>
+            <p class="small-copy">Kredensial disimpan di browser perangkat ini. Jangan memasukkan Client Secret atau membagikan API key. Batasi API key YouTube dengan HTTP referrer dan YouTube Data API saja.</p>
+            <label class="field-label" for="spotifyClientId">SPOTIFY CLIENT ID</label><input class="integration-input" id="spotifyClientId" type="text" placeholder="Masukkan Spotify Client ID" autocomplete="off" spellcheck="false">
+            <label class="field-label" for="spotifyRedirectUri">SPOTIFY REDIRECT URI</label><input class="integration-input" id="spotifyRedirectUri" type="url" placeholder="URL halaman aplikasi saat ini" autocomplete="url">
+            <div class="setting-actions integration-actions"><button class="outline-button" id="saveSpotifyConfig">Simpan Client ID</button><button class="small-primary" id="connectSpotify">Hubungkan Spotify</button><button class="outline-button" id="disconnectSpotify">Putuskan</button></div><p class="integration-status" id="spotifyConnectionStatus">Spotify belum dikonfigurasi.</p>
+            <label class="field-label" for="youtubeApiKey">YOUTUBE DATA API KEY</label><input class="integration-input" id="youtubeApiKey" type="password" placeholder="Masukkan API key YouTube" autocomplete="off">
+            <div class="setting-actions"><button class="outline-button" id="saveYoutubeConfig">Simpan YouTube API key</button></div><p class="integration-status" id="youtubeConnectionStatus">YouTube belum dikonfigurasi.</p>
+          </div>
+          <div class="panel setting-panel wide-setting"><div class="panel-top"><div><span class="panel-kicker">AUDIO ENGINE</span><h3>Equalizer 5-band</h3></div><span class="chord-icon">♫</span></div><div class="setting-row"><div><b>Aktifkan equalizer</b><small>Memproses audio lokal lewat Web Audio API selama browser mendukungnya.</small></div><label class="switch"><input type="checkbox" id="eqEnable"><span></span></label></div><div class="eq-sliders" id="eqSliders"><label><span>60 Hz</span><input type="range" min="-12" max="12" value="0" step="1" data-eq-band="0"><b>0 dB</b></label><label><span>230 Hz</span><input type="range" min="-12" max="12" value="0" step="1" data-eq-band="1"><b>0 dB</b></label><label><span>910 Hz</span><input type="range" min="-12" max="12" value="0" step="1" data-eq-band="2"><b>0 dB</b></label><label><span>3.6 kHz</span><input type="range" min="-12" max="12" value="0" step="1" data-eq-band="3"><b>0 dB</b></label><label><span>14 kHz</span><input type="range" min="-12" max="12" value="0" step="1" data-eq-band="4"><b>0 dB</b></label></div><p class="provider-note">Equalizer ini hanya memengaruhi file audio lokal yang diputar lewat elemen audio aplikasi, bukan pemutar Spotify atau YouTube yang tertanam.</p></div>
+          <div class="panel setting-panel"><div class="panel-top"><div><span class="panel-kicker">IPHONE INSTALL</span><h3>Pasang di layar utama</h3></div><span class="chord-icon">⌂</span></div><p class="small-copy">Buka alamat PWA ini di Safari melalui URL HTTPS, lalu gunakan menu berbagi untuk memasangnya seperti aplikasi.</p><ol class="install-steps"><li>Buka situs melalui <b>Safari</b>.</li><li>Ketuk <b>Share</b> → <b>Add to Home Screen</b>.</li><li>Aktifkan <b>Open as Web App</b>, lalu ketuk <b>Add</b>.</li><li>Buka ikon dari Home Screen sebelum mengimpor musik.</li></ol></div>
+          <div class="panel setting-panel wide-setting"><div class="panel-top"><div><span class="panel-kicker">ABOUT THIS PROJECT</span><h3>Tentang Auvalys Web</h3></div><span class="version-chip">WEB 0.1.0</span></div><p class="small-copy">PWA independen untuk pengalaman pemutar musik lokal di iPhone dan browser modern. Bukan aplikasi resmi Auvalys dan tidak terafiliasi dengan DAPZ.DEV, Google, YouTube, Spotify, atau Apple.</p><div class="about-foot"><span class="status-dot"></span> Data pustaka disimpan di browser perangkat ini <span>•</span> Tidak ada akun</div></div></div>
+      </section>
+
+      <footer class="app-footer"><span>AUVALYS WEB <i>•</i> PERSONAL MUSIC WORKSPACE</span><span>LOCAL FIRST · UNOFFICIAL WEB COMPANION</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navigasi bawah">
+    <button class="mobile-nav-item active" data-tab="home"><span>⌂</span><small>Home</small></button><button class="mobile-nav-item" data-tab="discover"><span>⌕</span><small>Jelajah</small></button><button class="mobile-nav-item" data-tab="library"><span>▤</span><small>Pustaka</small></button><button class="mobile-nav-item" data-tab="lyrics"><span>≋</span><small>Lirik</small></button><button class="mobile-nav-item" data-tab="poster"><span>▧</span><small>Poster</small></button><button class="mobile-nav-item" data-tab="settings"><span>⋯</span><small>Lainnya</small></button>
+  </nav>
+
+  <div class="player-bar" id="playerBar">
+    <div class="player-track" id="playerTrackOpen"><div class="player-art" id="playerArt">♫</div><div class="player-track-meta"><b id="playerTitle">Belum ada lagu</b><small id="playerArtist">Tambahkan musik untuk mulai</small></div></div>
+    <div class="player-controls"><button id="playerPrev" aria-label="Sebelumnya">|◀</button><button class="play-button" id="playerPlay" aria-label="Putar">▶</button><button id="playerNext" aria-label="Berikutnya">▶|</button></div>
+    <div class="player-progress"><span id="playerElapsed">0:00</span><input type="range" id="progressRange" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="playerDuration">0:00</span></div>
+    <div class="player-extra"><button id="playerLyrics" title="Lirik">≋</button><button id="sleepTimerButton" title="Timer tidur">◷</button><button id="expandPlayer" title="Buka pemutar">⌃</button></div>
+  </div>
+
+  <div class="full-player" id="fullPlayer" aria-hidden="true"><div class="full-player-top"><button class="icon-button" id="closeFullPlayer">⌄</button><span>NOW PLAYING</span><button class="icon-button" id="fullPlayerMore">•••</button></div><div class="full-player-art" id="fullPlayerArt">♫</div><div class="full-player-meta"><div><h2 id="fullPlayerTitle">Belum ada lagu</h2><p id="fullPlayerArtist">Tambahkan musik untuk mulai</p></div><button class="icon-button favorite-button" id="favoriteButton">♡</button></div><div class="full-progress"><input type="range" id="fullProgressRange" min="0" max="1000" value="0"><div><span id="fullElapsed">0:00</span><span id="fullDuration">0:00</span></div></div><div class="full-controls"><button id="fullPrev">|◀</button><button id="fullPlay" class="full-play">▶</button><button id="fullNext">▶|</button></div><div class="full-player-bottom"><button id="shuffleButton">⤨ Shuffle</button><button id="repeatButton">↻ Repeat off</button><button id="queueButton">☷ Queue</button></div><div class="queue-panel" id="queuePanel"><div class="queue-head"><b>Antrean berikutnya</b><button id="closeQueue">Tutup</button></div><div id="queueItems"></div></div></div>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><span class="panel-kicker">QUICK ACTION</span><h3 id="modalTitle">Buat playlist</h3></div><button class="icon-button" id="closeModal">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+  <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.aiff,.caf" multiple hidden>
+  <input type="file" id="lyricsInput" accept=".lrc,text/plain" hidden>
+  <input type="file" id="posterImageInput" accept="image/*" hidden>
+  <input type="file" id="playlistInput" accept=".m3u,.m3u8,.csv,text/csv,audio/x-mpegurl" hidden>
+  <audio id="audioElement" preload="metadata"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script src="online.js"></script>
+</body>
+</html>
