@@ -19,7 +19,7 @@
   const online = {
     source: 'all', query: '', spotifyToken: null, spotifyPlayer: null, spotifyDeviceId: null,
     spotifySdkPromise: null, youtubePlayer: null, youtubeReady: null, youtubeLoadPromise: null,
-    saved: [], deezerAudio: null, eqContext: null, eqSource: null, eqFilters: [], eqReady: false
+    saved: [], audiusAudio: null, deezerAudio: null, eqContext: null, eqSource: null, eqFilters: [], eqReady: false
   };
 
   function toast(message) {
@@ -222,7 +222,10 @@
     } catch (error) { console.warn(error); }
   }
   async function playSpotifyTrack(track) {
+    stopAudiusAudio();
     stopDeezerAudio();
+    $('#audiusPlayerMount').hidden = true;
+    $('#deezerPreviewMount').hidden = true;
     $('#deezerPreviewMount').hidden = true;
     const id = track.id;
     const uri = track.uri || `spotify:track:${id}`;
@@ -336,6 +339,156 @@
     if (badge) badge.textContent = label;
   }
 
+
+  function stopAudiusAudio() {
+    if (!online.audiusAudio) return;
+    try {
+      online.audiusAudio.pause();
+      online.audiusAudio.removeAttribute('src');
+      online.audiusAudio.load();
+    } catch (_) { /* audio may already be detached */ }
+    online.audiusAudio = null;
+  }
+
+  function audiusTrackUrl(track) {
+    const permalink = safeText(track.permalink, '');
+    return permalink ? 'https://audius.co' + (permalink.startsWith('/') ? permalink : '/' + permalink) : 'https://audius.co';
+  }
+
+  async function playAudiusTrack(track) {
+    const streamUrl = imageUrl(track.stream?.url);
+    const hasPermission = track.is_streamable === true &&
+      track.access?.stream !== false &&
+      track.is_stream_gated !== true;
+    if (!streamUrl || !hasPermission) {
+      toast('Lagu ini tidak mengizinkan streaming publik. Pilih lagu lain atau buka halaman artis.');
+      return;
+    }
+
+    stopAudiusAudio();
+    stopDeezerAudio();
+    $('#onlinePlayerPanel').hidden = false;
+    $('#onlinePlayerProvider').textContent = 'AUDIUS · FULL TRACK';
+    $('#onlinePlayerTitle').textContent = safeText(track.title, 'Audius track');
+    const artist = safeText(track.user?.name || track.user?.handle || track.artist?.name, 'Independent artist');
+    $('#onlinePlayerSubtitle').textContent = artist + ' · ' + safeText(track.genre, 'Music');
+    $('#youtubePlayerMount').hidden = true;
+    $('#spotifyEmbedMount').hidden = true;
+    $('#deezerPreviewMount').hidden = true;
+
+    const mount = $('#audiusPlayerMount');
+    mount.hidden = false;
+    mount.replaceChildren();
+    const audio = document.createElement('audio');
+    audio.className = 'audius-full-audio';
+    audio.controls = true;
+    audio.autoplay = true;
+    audio.preload = 'metadata';
+    audio.playsInline = true;
+    audio.src = streamUrl;
+    audio.addEventListener('error', () => toast('Stream Audius gagal dimuat. Coba lagu lain atau buka langsung di Audius.'));
+    audio.addEventListener('playing', () => toast('Memutar lagu penuh dari Audius.'));
+    online.audiusAudio = audio;
+
+    const note = create('p', 'provider-note', 'Streaming penuh dari Audius. Durasi dan ketersediaan mengikuti izin pemilik lagu.');
+    const open = create('a', 'online-open-link', 'Buka di Audius ↗');
+    open.href = audiusTrackUrl(track);
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    mount.append(audio, note, open);
+    audio.play().catch(() => toast('Tekan tombol Play pada kontrol pemutar untuk mulai.'));
+    $('#onlinePlayerPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderAudiusTrack(track) {
+    const row = create('article', 'online-result-row');
+    const artwork = track.artwork || {};
+    const image = artwork['150x150'] || artwork['480x480'] || artwork['1000x1000'] || '';
+    addResultImage(row, image, track.title, '♫');
+
+    const artist = safeText(track.user?.name || track.user?.handle || track.artist?.name, 'Independent artist');
+    const copy = create('div', 'online-result-copy');
+    copy.append(create('b', '', safeText(track.title, 'Untitled')));
+    copy.append(create('small', '', artist + ' · ' + safeText(track.genre, 'Audius')));
+    copy.append(create('span', 'online-result-meta', formatDuration(Number(track.duration || 0) * 1000) + ' · Full track'));
+
+    const actions = create('div', 'online-result-actions');
+    const play = create('button', 'online-play-button', 'Putar penuh');
+    play.type = 'button';
+    play.addEventListener('click', () => playAudiusTrack(track));
+
+    const open = create('a', 'online-open-link', 'Buka ↗');
+    open.href = audiusTrackUrl(track);
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+
+    const save = create('button', 'online-save-button', '＋');
+    save.type = 'button';
+    save.title = 'Simpan ke shortlist';
+    save.addEventListener('click', () => saveOnlineItem({
+      provider: 'audius', kind: 'track', id: String(track.id),
+      title: track.title, subtitle: artist, image, url: audiusTrackUrl(track)
+    }));
+
+    actions.append(play, open, save);
+    row.append(copy, actions);
+    return row;
+  }
+
+  async function searchAudius(query) {
+    const target = $('#spotifyResults');
+    target.replaceChildren(create('div', 'online-empty', 'Mencari katalog full-track Audius...'));
+    setCatalogProvider('Audius · full track');
+    try {
+      const params = new URLSearchParams({
+        query, limit: '25', app_name: 'auvalys'
+      });
+      const response = await fetch('https://discoveryprovider.audius.co/v1/tracks/search?' + params.toString(), {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error('Audius API (' + response.status + ')');
+      const payload = await response.json();
+      const items = Array.isArray(payload.data) ? payload.data : [];
+      const playable = items.filter((track) =>
+        track &&
+        track.is_streamable === true &&
+        track.access?.stream !== false &&
+        track.is_stream_gated !== true &&
+        typeof track.stream?.url === 'string' &&
+        track.stream.url.startsWith('https://')
+      );
+
+      const tokens = query.toLocaleLowerCase('id').split(/\\s+/).filter(Boolean);
+      const score = (track) => {
+        const title = safeText(track.title).toLocaleLowerCase('id');
+        const artist = safeText(track.user?.name || track.user?.handle).toLocaleLowerCase('id');
+        const haystack = [title, artist, safeText(track.tags), safeText(track.genre)].join(' ').toLocaleLowerCase('id');
+        let value = 0;
+        if (artist === query.toLocaleLowerCase('id')) value += 100;
+        if (title === query.toLocaleLowerCase('id')) value += 90;
+        if (artist.includes(query.toLocaleLowerCase('id'))) value += 45;
+        if (title.includes(query.toLocaleLowerCase('id'))) value += 35;
+        tokens.forEach((token) => { if (haystack.includes(token)) value += 5; });
+        return value + (Number(track.play_count) || 0) / 100000;
+      };
+      playable.sort((a, b) => score(b) - score(a));
+
+      target.replaceChildren();
+      if (playable.length) {
+        target.append(create('div', 'online-group-label', 'AUDIUS · FULL-LENGTH STREAMING'));
+        playable.slice(0, 12).forEach((track) => target.append(renderAudiusTrack(track)));
+        target.append(create('p', 'provider-note', 'Lagu-lagu komunitas yang mengizinkan streaming penuh. Katalog mainstream tidak selalu tersedia.'));
+        return;
+      }
+
+      await searchDeezer(query, 'Belum ada track full-length yang bisa diputar untuk kata kunci ini. Berikut alternatif preview 30 detik dari Deezer.');
+    } catch (error) {
+      console.warn('Audius search failed:', error);
+      await searchDeezer(query, 'Katalog Audius tidak dapat dihubungi (' + error.message + '). Menampilkan alternatif preview Deezer.');
+    }
+  }
+
   function stopDeezerAudio() {
     if (!online.deezerAudio) return;
     try {
@@ -352,7 +505,9 @@
       toast('Preview lagu ini sedang tidak tersedia. Buka lagu di Deezer untuk pemutaran penuh.');
       return;
     }
+    stopAudiusAudio();
     stopDeezerAudio();
+    $('#audiusPlayerMount').hidden = true;
     $('#onlinePlayerPanel').hidden = false;
     $('#onlinePlayerProvider').textContent = 'DEEZER · 30-SECOND PREVIEW';
     $('#onlinePlayerTitle').textContent = safeText(track.title, 'Deezer track');
@@ -452,7 +607,7 @@
     target.replaceChildren(create('div', 'online-empty', 'Mencari katalog musik...'));
     const hasSpotifySession = Boolean(getClientId() && (readStoredToken() || online.spotifyToken));
     if (!hasSpotifySession) {
-      await searchDeezer(query);
+      await searchAudius(query);
       return;
     }
     try {
@@ -481,11 +636,11 @@
         playlists.slice(0, 3).forEach((item) => target.append(renderSpotifyEntity(item, 'playlist')));
       }
       if (!tracks.length && !artists.length && !albums.length && !playlists.length) {
-        await searchDeezer(query, 'Spotify tidak menemukan hasil. Menampilkan katalog Deezer sebagai cadangan.');
+        await searchAudius(query);
       }
     } catch (error) {
       console.warn('Spotify tidak tersedia, beralih ke katalog Deezer:', error);
-      await searchDeezer(query, 'Spotify belum bisa dipakai (' + error.message + '). Menampilkan katalog Deezer sebagai cadangan.');
+      await searchAudius(query, 'Spotify belum bisa dipakai (' + error.message + '). Mencoba katalog Audius full-track.');
     }
   }
 
@@ -508,7 +663,9 @@
     return online.youtubeLoadPromise;
   }
   async function playYoutubeVideo(item) {
+    stopAudiusAudio();
     stopDeezerAudio();
+    $('#audiusPlayerMount').hidden = true;
     $('#deezerPreviewMount').hidden = true;
     $('#onlinePlayerPanel').hidden = false;
     $('#onlinePlayerProvider').textContent = 'YOUTUBE EMBEDDED PLAYER';
@@ -637,7 +794,7 @@
   }
   function updateIntegrationStatus() {
     const connected = online.spotifyToken && online.spotifyToken.expires_at > Date.now();
-    setStatus('#spotifyConnectionStatus', connected ? `Terhubung${online.spotifyDeviceId ? ' · Player siap' : ' · katalog aktif'}` : (getClientId() ? 'Client ID tersimpan · akun belum terhubung. Katalog Deezer tetap tersedia.' : 'Spotify opsional · katalog Deezer tetap tersedia tanpa login.'), Boolean(connected));
+    setStatus('#spotifyConnectionStatus', connected ? `Terhubung${online.spotifyDeviceId ? ' · Player siap' : ' · katalog aktif'}` : (getClientId() ? 'Client ID tersimpan · akun belum terhubung. Audius full-track tetap tersedia.' : 'Spotify opsional · Audius full-track tetap tersedia tanpa login.'), Boolean(connected));
     setStatus('#youtubeConnectionStatus', getYoutubeKey() ? 'API key tersimpan. Hasil dan embed YouTube aktif.' : 'API key belum diatur. Pencarian langsung ke YouTube tetap tersedia.', Boolean(getYoutubeKey()));
   }
   function initConfigInputs() {
@@ -680,7 +837,9 @@
     });
     $$('[data-online-source]').forEach((button) => button.addEventListener('click', () => setSource(button.dataset.onlineSource)));
     $('#closeOnlinePlayer').addEventListener('click', () => {
+      stopAudiusAudio();
       stopDeezerAudio();
+      $('#audiusPlayerMount').hidden = true;
       $('#deezerPreviewMount').hidden = true;
       $('#onlinePlayerPanel').hidden = true;
       if (online.youtubePlayer?.stopVideo) online.youtubePlayer.stopVideo();

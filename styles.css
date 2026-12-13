@@ -25,3 +25,8 @@ body.light .online-search-field,body.light .integration-input{background:#f7f8fc
 .deezer-preview-mount .provider-note{margin:9px 0}
 .online-search-links{justify-content:center;flex-wrap:wrap;margin-top:12px}
 .youtube-fallback-copy{margin:0 0 8px}
+
+.audius-player-mount{width:100%;max-width:760px;margin:0 auto}
+.audius-player-mount[hidden]{display:none}
+.audius-full-audio{display:block;width:100%;min-height:42px;border-radius:10px}
+.audius-player-mount .provider-note{margin:9px 0}

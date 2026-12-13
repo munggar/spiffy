@@ -16,12 +16,14 @@ Aplikasi web independen yang membawa alur pemutar musik lokal dan discovery onli
 - Equalizer 5-band untuk file audio lokal melalui Web Audio API.
 
 ### Online music discovery
-- Katalog lagu Deezer tanpa API key/login, dengan preview 30 detik dan tautan ke pemutaran penuh di Deezer.
-- Pencarian Spotify: lagu, artis, album, dan playlist melalui Spotify Web API setelah Client ID dan OAuth diatur.
+- Katalog Audius tanpa login/API key untuk menemukan dan memutar lagu penuh yang mengizinkan streaming publik.
+- Spotify tetap tersedia sebagai layanan tambahan melalui Spotify Web API setelah Client ID dan OAuth diatur.
+- Deezer hanya dipakai sebagai fallback preview 30 detik ketika katalog full-track tidak menemukan hasil.
 - OAuth Authorization Code with PKCE; tidak menyimpan Client Secret di browser.
 - Spotify Embed untuk pemutaran interaktif. Spotify Web Playback SDK juga disiapkan untuk pengguna yang memenuhi persyaratan akun Spotify Premium dan izin `streaming`.
 - Pencarian video internal melalui YouTube Data API v3 (API key diperlukan) dan pemutaran melalui YouTube IFrame Player API resmi.
 - Tanpa API key, pencarian tetap tersedia melalui tautan langsung ke hasil YouTube dan YouTube Music.
+- Track Audius yang mengizinkan streaming diputar penuh melalui elemen audio browser dan dapat dipause/seek.
 - Shortlist online untuk menyimpan tautan hasil Spotify/YouTube di browser.
 
 ## Menjalankan lokal
@@ -42,7 +44,7 @@ Buka `http://localhost:8080`. Jangan membuka `index.html` melalui `file://`; OAu
 4. Pastikan Redirect URI di PWA sama, lalu pilih **Hubungkan Spotify** dan setujui izin yang diperlukan.
 5. Cari lagu/artis/album pada halaman Jelajah.
 
-Katalog Deezer tetap bisa dicari tanpa key; preview hanya berupa cuplikan resmi 30 detik dan tautan `Buka Deezer` membuka layanan untuk pemutaran penuh. Spotify Client Secret **tidak boleh** dimasukkan ke PWA. OAuth berjalan dengan PKCE. Spotify Web Playback SDK mensyaratkan akun Premium untuk streaming penuh; Spotify Embed tetap mengikuti batasan dan kebijakan Spotify. Kebijakan dan batas akses API ditentukan Spotify dan dapat berubah.
+Katalog Audius mengembalikan stream penuh hanya untuk track yang mengizinkan akses streaming; konten berbayar/terkunci tidak diputar. Katalog ini tidak menjamin semua rilis mainstream tersedia. Deezer hanya memberikan preview 30 detik. Spotify Client Secret **tidak boleh** dimasukkan ke PWA. OAuth berjalan dengan PKCE. Spotify Web Playback SDK mensyaratkan akun Premium untuk streaming penuh; Spotify Embed tetap mengikuti batasan dan kebijakan Spotify. Kebijakan dan batas akses API ditentukan Spotify dan dapat berubah.
 
 ## Mengaktifkan YouTube
 
