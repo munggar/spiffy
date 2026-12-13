@@ -18,3 +18,10 @@ body.light{color-scheme:light;--bg:#f3f5fa;--bg2:#edf0f7;--panel:#fff;--panel2:#
 @media(max-width:820px){.online-results-grid{grid-template-columns:1fr}.online-search-form{gap:7px}.online-search-form .primary-button{padding:0 12px}.online-filter-row{align-items:flex-start;flex-direction:column}.mobile-nav{justify-content:space-around}.mobile-nav-item{flex:1;min-width:0}.online-result-row,.online-saved-row{grid-template-columns:48px minmax(0,1fr) auto;gap:8px}.online-result-art{width:48px;height:48px}.eq-sliders{gap:6px}.eq-sliders label span,.eq-sliders b{font-size:7px}}
 @media(max-width:560px){.online-search-panel{padding:12px}.online-search-form{flex-direction:column}.online-search-form .primary-button{min-height:40px;align-self:stretch}.online-search-field input{font-size:10px}.online-result-row,.online-saved-row{grid-template-columns:42px minmax(0,1fr) auto;gap:7px}.online-result-art{width:42px;height:42px;border-radius:7px}.online-result-copy b{font-size:9px}.online-result-copy small,.online-result-meta{font-size:7px}.online-play-button,.online-open-link{font-size:7px;padding:6px 7px}.online-save-button{min-width:25px;padding:4px}.youtube-player-frame,.youtube-player-mount iframe{min-height:190px}.online-player-panel{padding:12px}.eq-sliders{grid-template-columns:1fr;gap:8px}.eq-sliders label{display:grid;grid-template-columns:47px minmax(0,1fr) 38px;align-items:center}.eq-sliders label span{text-align:left;font-size:8px}.eq-sliders b{text-align:right;font-size:8px}.lyrics-actions{flex-wrap:wrap}}
 body.light .online-search-field,body.light .integration-input{background:#f7f8fc;color:#1c2332}
+
+.deezer-preview-mount{width:100%;max-width:760px;margin:0 auto}
+.deezer-preview-mount[hidden]{display:none}
+.deezer-preview-audio{display:block;width:100%;min-height:42px;border-radius:10px}
+.deezer-preview-mount .provider-note{margin:9px 0}
+.online-search-links{justify-content:center;flex-wrap:wrap;margin-top:12px}
+.youtube-fallback-copy{margin:0 0 8px}

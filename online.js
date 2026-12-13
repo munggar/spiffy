@@ -19,7 +19,7 @@
   const online = {
     source: 'all', query: '', spotifyToken: null, spotifyPlayer: null, spotifyDeviceId: null,
     spotifySdkPromise: null, youtubePlayer: null, youtubeReady: null, youtubeLoadPromise: null,
-    saved: [], eqContext: null, eqSource: null, eqFilters: [], eqReady: false
+    saved: [], deezerAudio: null, eqContext: null, eqSource: null, eqFilters: [], eqReady: false
   };
 
   function toast(message) {
@@ -222,6 +222,8 @@
     } catch (error) { console.warn(error); }
   }
   async function playSpotifyTrack(track) {
+    stopDeezerAudio();
+    $('#deezerPreviewMount').hidden = true;
     const id = track.id;
     const uri = track.uri || `spotify:track:${id}`;
     $('#onlinePlayerPanel').hidden = false;
@@ -286,20 +288,184 @@
     actions.append(open, save); row.append(content, actions);
     return row;
   }
+
+  function deezerJsonp(path, params = {}) {
+    return new Promise((resolve, reject) => {
+      const callbackName = '__auvalys_deezer_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+      const url = new URL('https://api.deezer.com' + path);
+      Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+      url.searchParams.set('output', 'jsonp');
+      url.searchParams.set('callback', callbackName);
+
+      const script = document.createElement('script');
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        script.remove();
+        try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+      };
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Katalog Deezer tidak merespons. Coba ulang beberapa saat lagi.'));
+      }, 15000);
+
+      window[callbackName] = (data) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (data?.error) reject(new Error(data.error.message || 'Deezer API mengembalikan error.'));
+        else resolve(data || {});
+      };
+      script.async = true;
+      script.referrerPolicy = 'strict-origin-when-cross-origin';
+      script.onerror = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Tidak dapat menghubungi katalog Deezer.'));
+      };
+      script.src = url.toString();
+      document.head.append(script);
+    });
+  }
+
+  function setCatalogProvider(label) {
+    const badge = $('#catalogProviderPill');
+    if (badge) badge.textContent = label;
+  }
+
+  function stopDeezerAudio() {
+    if (!online.deezerAudio) return;
+    try {
+      online.deezerAudio.pause();
+      online.deezerAudio.removeAttribute('src');
+      online.deezerAudio.load();
+    } catch (_) { /* audio may already be detached */ }
+    online.deezerAudio = null;
+  }
+
+  function playDeezerPreview(track) {
+    const preview = imageUrl(track.preview);
+    if (!preview || !preview.startsWith('https://cdnt-preview.dzcdn.net/')) {
+      toast('Preview lagu ini sedang tidak tersedia. Buka lagu di Deezer untuk pemutaran penuh.');
+      return;
+    }
+    stopDeezerAudio();
+    $('#onlinePlayerPanel').hidden = false;
+    $('#onlinePlayerProvider').textContent = 'DEEZER · 30-SECOND PREVIEW';
+    $('#onlinePlayerTitle').textContent = safeText(track.title, 'Deezer track');
+    $('#onlinePlayerSubtitle').textContent = safeText(track.artist?.name, 'Unknown artist') + ' · ' + safeText(track.album?.title, 'Single');
+    $('#youtubePlayerMount').hidden = true;
+    $('#spotifyEmbedMount').hidden = true;
+
+    const mount = $('#deezerPreviewMount');
+    mount.hidden = false;
+    mount.replaceChildren();
+    const audio = document.createElement('audio');
+    audio.className = 'deezer-preview-audio';
+    audio.controls = true;
+    audio.autoplay = true;
+    audio.preload = 'none';
+    audio.playsInline = true;
+    audio.src = preview;
+    audio.addEventListener('error', () => toast('Preview Deezer gagal diputar. Coba lagi atau buka lagu penuh di Deezer.'));
+    online.deezerAudio = audio;
+
+    const note = create('p', 'provider-note', 'Cuplikan resmi 30 detik dari Deezer. Untuk lagu penuh, buka Deezer.');
+    const open = create('a', 'online-open-link', 'Buka lagu penuh di Deezer ↗');
+    open.href = imageUrl(track.link) || ('https://www.deezer.com/track/' + encodeURIComponent(track.id));
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    mount.append(audio, note, open);
+    audio.play().catch(() => toast('Tekan tombol Play pada kontrol preview untuk mulai mendengarkan.'));
+    $('#onlinePlayerPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderDeezerTrack(track) {
+    const row = create('article', 'online-result-row');
+    const image = track.album?.cover_medium || track.album?.cover || '';
+    addResultImage(row, image, track.title, '♫');
+    const copy = create('div', 'online-result-copy');
+    copy.append(create('b', '', safeText(track.title, 'Untitled')));
+    copy.append(create('small', '', safeText(track.artist?.name, 'Unknown artist') + ' · ' + safeText(track.album?.title, 'Single')));
+    copy.append(create('span', 'online-result-meta', formatDuration(Number(track.duration || 0) * 1000) + ' · Preview 30 detik'));
+    const actions = create('div', 'online-result-actions');
+
+    const play = create('button', 'online-play-button', track.preview ? 'Preview' : 'Buka');
+    play.type = 'button';
+    play.disabled = !track.preview;
+    play.addEventListener('click', () => playDeezerPreview(track));
+
+    const open = create('a', 'online-open-link', 'Deezer ↗');
+    open.href = imageUrl(track.link) || ('https://www.deezer.com/track/' + encodeURIComponent(track.id));
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+
+    const save = create('button', 'online-save-button', '＋');
+    save.type = 'button';
+    save.title = 'Simpan ke shortlist';
+    save.addEventListener('click', () => saveOnlineItem({
+      provider: 'deezer', kind: 'track', id: String(track.id), title: track.title,
+      subtitle: track.artist?.name || '', image, url: track.link || ('https://www.deezer.com/track/' + track.id)
+    }));
+
+    actions.append(play, open, save);
+    row.append(copy, actions);
+    return row;
+  }
+
+  async function searchDeezer(query, fallbackNote = '') {
+    const target = $('#spotifyResults');
+    target.replaceChildren(create('div', 'online-empty', 'Mencari katalog musik...'));
+    setCatalogProvider('Deezer · tanpa key');
+    try {
+      const data = await deezerJsonp('/search', { q: query, limit: 25 });
+      const tracks = Array.isArray(data.data) ? data.data.slice() : [];
+      const normalized = query.trim().toLocaleLowerCase('id');
+      tracks.sort((a, b) => {
+        const aArtist = safeText(a.artist?.name).toLocaleLowerCase('id');
+        const bArtist = safeText(b.artist?.name).toLocaleLowerCase('id');
+        const aMatch = aArtist === normalized ? 2 : (aArtist.includes(normalized) ? 1 : 0);
+        const bMatch = bArtist === normalized ? 2 : (bArtist.includes(normalized) ? 1 : 0);
+        return bMatch - aMatch || (Number(b.rank) || 0) - (Number(a.rank) || 0);
+      });
+      target.replaceChildren();
+      if (fallbackNote) target.append(create('div', 'online-empty', fallbackNote));
+      if (tracks.length) {
+        target.append(create('div', 'online-group-label', 'DEEZER CATALOG · TRACKS'));
+        tracks.slice(0, 12).forEach((track) => target.append(renderDeezerTrack(track)));
+        target.append(create('div', 'provider-note', 'Preview yang tersedia berdurasi 30 detik. Pemutaran penuh dibuka di Deezer.'));
+      } else {
+        target.append(create('div', 'online-empty', 'Tidak ada lagu yang cocok di katalog Deezer. Coba judul lagu atau nama artis lain.'));
+      }
+    } catch (error) {
+      setCatalogProvider('Catalog unavailable');
+      target.replaceChildren(create('div', 'online-empty online-error', 'Katalog musik gagal dimuat: ' + error.message));
+      console.error(error);
+    }
+  }
+
   async function searchSpotify(query) {
-    const target = $('#spotifyResults'); target.replaceChildren(create('div', 'online-empty', 'Mencari katalog Spotify...'));
-    if (!getClientId()) { target.replaceChildren(create('div', 'online-empty', 'Atur Spotify Client ID di Pengaturan untuk mengaktifkan pencarian katalog.')); return; }
-    if (!readStoredToken() && !online.spotifyToken) { target.replaceChildren(create('div', 'online-empty', 'Hubungkan akun Spotify di Pengaturan terlebih dahulu.')); return; }
+    const target = $('#spotifyResults');
+    target.replaceChildren(create('div', 'online-empty', 'Mencari katalog musik...'));
+    const hasSpotifySession = Boolean(getClientId() && (readStoredToken() || online.spotifyToken));
+    if (!hasSpotifySession) {
+      await searchDeezer(query);
+      return;
+    }
     try {
       const params = new URLSearchParams({ q: query, type: 'track,artist,album,playlist', limit: '8' });
-      const data = await spotifyFetch(`/search?${params}`);
+      const data = await spotifyFetch('/search?' + params);
+      setCatalogProvider('Spotify');
       target.replaceChildren();
       const tracks = data.tracks?.items || [];
       const artists = data.artists?.items || [];
       const albums = data.albums?.items || [];
       const playlists = data.playlists?.items || [];
       if (tracks.length) {
-        target.append(create('div', 'online-group-label', 'SONGS'));
+        target.append(create('div', 'online-group-label', 'SPOTIFY SONGS'));
         tracks.slice(0, 8).forEach((track, index) => target.append(renderSpotifyTrack(track, index)));
       }
       if (artists.length) {
@@ -314,10 +480,11 @@
         target.append(create('div', 'online-group-label', 'PLAYLISTS'));
         playlists.slice(0, 3).forEach((item) => target.append(renderSpotifyEntity(item, 'playlist')));
       }
-      if (!target.children.length) target.append(create('div', 'online-empty', 'Tidak ada hasil Spotify untuk pencarian ini.'));
+      if (!target.children.length) target.append(create('div', 'online-empty', 'Tidak ada hasil Spotify. Mencoba katalog Deezer...'));
+      if (!target.children.length) await searchDeezer(query);
     } catch (error) {
-      target.replaceChildren(create('div', 'online-empty online-error', `Spotify: ${error.message}`));
-      console.error(error);
+      console.warn('Spotify tidak tersedia, beralih ke katalog Deezer:', error);
+      await searchDeezer(query, 'Spotify belum bisa dipakai (' + error.message + '). Menampilkan katalog Deezer sebagai cadangan.');
     }
   }
 
@@ -340,6 +507,8 @@
     return online.youtubeLoadPromise;
   }
   async function playYoutubeVideo(item) {
+    stopDeezerAudio();
+    $('#deezerPreviewMount').hidden = true;
     $('#onlinePlayerPanel').hidden = false;
     $('#onlinePlayerProvider').textContent = 'YOUTUBE EMBEDDED PLAYER';
     $('#onlinePlayerTitle').textContent = item.snippet?.title || item.title || 'YouTube video';
@@ -380,20 +549,44 @@
     save.addEventListener('click', () => saveOnlineItem({ provider: 'youtube', kind: 'video', id: item.id.videoId, title: item.snippet?.title, subtitle: item.snippet?.channelTitle, image: thumbnails.medium?.url || thumbnails.default?.url, url: `https://www.youtube.com/watch?v=${item.id.videoId}` }));
     actions.append(play, save); row.append(content, actions); return row;
   }
+
+  function showYoutubeSearchFallback(query, reason = '') {
+    const target = $('#youtubeResults');
+    target.replaceChildren();
+    const box = create('div', 'online-empty');
+    const message = create('p', 'youtube-fallback-copy', reason || 'Pencarian video YouTube bisa dibuka langsung tanpa API key.');
+    const actions = create('div', 'online-result-actions online-search-links');
+    const youtube = create('a', 'online-open-link', 'Cari di YouTube ↗');
+    youtube.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
+    youtube.target = '_blank';
+    youtube.rel = 'noopener noreferrer';
+    const youtubeMusic = create('a', 'online-open-link', 'YouTube Music ↗');
+    youtubeMusic.href = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
+    youtubeMusic.target = '_blank';
+    youtubeMusic.rel = 'noopener noreferrer';
+    actions.append(youtube, youtubeMusic);
+    box.append(message, actions);
+    target.append(box);
+  }
+
   async function searchYoutube(query) {
-    const target = $('#youtubeResults'); target.replaceChildren(create('div', 'online-empty', 'Mencari video musik di YouTube...'));
+    const target = $('#youtubeResults');
+    target.replaceChildren(create('div', 'online-empty', 'Mencari video musik di YouTube...'));
     const key = getYoutubeKey();
-    if (!key) { target.replaceChildren(create('div', 'online-empty', 'Atur YouTube Data API key di Pengaturan untuk mengaktifkan pencarian video.')); return; }
+    if (!key) {
+      showYoutubeSearchFallback(query);
+      return;
+    }
     try {
       const params = new URLSearchParams({ part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '12', q: query, key, safeSearch: 'moderate' });
-      const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
+      const response = await fetch('https://www.googleapis.com/youtube/v3/search?' + params);
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || `YouTube API error (${response.status})`);
+      if (!response.ok) throw new Error(data.error?.message || ('YouTube API error (' + response.status + ')'));
       target.replaceChildren();
       (data.items || []).forEach((item) => target.append(renderYoutubeResult(item)));
-      if (!target.children.length) target.append(create('div', 'online-empty', 'Tidak ada video yang cocok atau dapat di-embed.'));
+      if (!target.children.length) showYoutubeSearchFallback(query, 'YouTube API tidak menemukan video yang bisa di-embed. Coba buka hasil pencarian langsung.');
     } catch (error) {
-      target.replaceChildren(create('div', 'online-empty online-error', `YouTube: ${error.message}`));
+      showYoutubeSearchFallback(query, 'Pencarian di dalam aplikasi gagal: ' + error.message + '. Kamu tetap bisa mencari langsung di YouTube.');
       console.error(error);
     }
   }
@@ -443,8 +636,8 @@
   }
   function updateIntegrationStatus() {
     const connected = online.spotifyToken && online.spotifyToken.expires_at > Date.now();
-    setStatus('#spotifyConnectionStatus', connected ? `Terhubung${online.spotifyDeviceId ? ' · Player siap' : ' · katalog aktif'}` : (getClientId() ? 'Client ID tersimpan · akun belum terhubung.' : 'Spotify belum dikonfigurasi.'), Boolean(connected));
-    setStatus('#youtubeConnectionStatus', getYoutubeKey() ? 'API key tersimpan. Pencarian YouTube aktif.' : 'YouTube belum dikonfigurasi.', Boolean(getYoutubeKey()));
+    setStatus('#spotifyConnectionStatus', connected ? `Terhubung${online.spotifyDeviceId ? ' · Player siap' : ' · katalog aktif'}` : (getClientId() ? 'Client ID tersimpan · akun belum terhubung. Katalog Deezer tetap tersedia.' : 'Spotify opsional · katalog Deezer tetap tersedia tanpa login.'), Boolean(connected));
+    setStatus('#youtubeConnectionStatus', getYoutubeKey() ? 'API key tersimpan. Hasil dan embed YouTube aktif.' : 'API key belum diatur. Pencarian langsung ke YouTube tetap tersedia.', Boolean(getYoutubeKey()));
   }
   function initConfigInputs() {
     $('#spotifyClientId').value = getClientId();
@@ -486,6 +679,8 @@
     });
     $$('[data-online-source]').forEach((button) => button.addEventListener('click', () => setSource(button.dataset.onlineSource)));
     $('#closeOnlinePlayer').addEventListener('click', () => {
+      stopDeezerAudio();
+      $('#deezerPreviewMount').hidden = true;
       $('#onlinePlayerPanel').hidden = true;
       if (online.youtubePlayer?.stopVideo) online.youtubePlayer.stopVideo();
       if (online.spotifyPlayer?.pause) online.spotifyPlayer.pause().catch(() => {});

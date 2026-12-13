@@ -1,4 +1,4 @@
-name: Build and deploy Auvalys Web PWA
+name: Validate Auvalys Web PWA
 
 on:
   push:
@@ -7,49 +7,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore PWA source from uploaded bundle
-        shell: bash
+      - name: Verify JavaScript syntax
         run: |
-          set -euo pipefail
-          if compgen -G ".source-parts/*.bin" > /dev/null; then
-            cat .source-parts/*.bin > /tmp/auvalys-web-pwa.zip
-            echo "Validating reconstructed PWA archive..."
-            unzip -tq /tmp/auvalys-web-pwa.zip
-            unzip -oq /tmp/auvalys-web-pwa.zip -d .
-            rm -rf .source-parts
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            if ! git diff --cached --quiet; then
-              git commit -m "build: restore Auvalys Web PWA source"
-              git push origin HEAD:main
-            fi
-          fi
-
-      - name: Verify JavaScript and PWA manifest
-        shell: bash
-        run: |
-          set -euo pipefail
           node --check app.js
           node --check online.js
+
+      - name: Verify manifest and required files
+        run: |
           python3 -m json.tool manifest.webmanifest > /dev/null
           test -s index.html
           test -s styles.css
@@ -61,39 +34,25 @@ jobs:
           test -s assets/icon-192.png
           test -s assets/icon-512.png
 
-      - name: Prepare static site
-        shell: bash
+      - name: Check HTML identifiers are unique
         run: |
-          set -euo pipefail
-          mkdir -p _site
-          rsync -a --delete \
-            --exclude=".git/" \
-            --exclude=".github/" \
-            --exclude="_site/" \
-            --exclude="README.md" \
-            --exclude="LICENSE" \
-            --exclude="run-local.bat" \
-            ./ _site/
-          test -s _site/index.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from collections import Counter
 
-      - name: Configure Pages (enable GitHub Pages in repository Settings first)
-        id: pages
-        continue-on-error: true
-        uses: actions/configure-pages@v5
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
 
-      - name: Upload Pages artifact
-        if: steps.pages.outcome == 'success'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-      - name: Deploy to GitHub Pages
-        if: steps.pages.outcome == 'success'
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      - name: Explain one-time Pages setup
-        if: steps.pages.outcome != 'success'
-        shell: bash
-        run: |
-          echo "::notice::The PWA source was restored and verified. To publish it, open repository Settings > Pages and select Deploy from a branch (main / root) or GitHub Actions, then push a new commit to retry deployment."
+          parser = IdParser()
+          parser.feed(open("index.html", encoding="utf-8").read())
+          duplicates = [key for key, count in Counter(parser.ids).items() if count > 1]
+          if duplicates:
+              raise SystemExit("Duplicate HTML id values: " + ", ".join(duplicates))
+          print(f"HTML identifiers checked: {len(parser.ids)} unique IDs")
+          PY

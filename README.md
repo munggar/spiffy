@@ -16,10 +16,12 @@ Aplikasi web independen yang membawa alur pemutar musik lokal dan discovery onli
 - Equalizer 5-band untuk file audio lokal melalui Web Audio API.
 
 ### Online music discovery
-- Pencarian katalog Spotify: lagu, artis, album, dan playlist melalui Spotify Web API.
+- Katalog lagu Deezer tanpa API key/login, dengan preview 30 detik dan tautan ke pemutaran penuh di Deezer.
+- Pencarian Spotify: lagu, artis, album, dan playlist melalui Spotify Web API setelah Client ID dan OAuth diatur.
 - OAuth Authorization Code with PKCE; tidak menyimpan Client Secret di browser.
 - Spotify Embed untuk pemutaran interaktif. Spotify Web Playback SDK juga disiapkan untuk pengguna yang memenuhi persyaratan akun Spotify Premium dan izin `streaming`.
-- Pencarian video yang dapat di-embed melalui YouTube Data API v3 dan pemutaran melalui YouTube IFrame Player API resmi.
+- Pencarian video internal melalui YouTube Data API v3 (API key diperlukan) dan pemutaran melalui YouTube IFrame Player API resmi.
+- Tanpa API key, pencarian tetap tersedia melalui tautan langsung ke hasil YouTube dan YouTube Music.
 - Shortlist online untuk menyimpan tautan hasil Spotify/YouTube di browser.
 
 ## Menjalankan lokal
@@ -35,12 +37,12 @@ Buka `http://localhost:8080`. Jangan membuka `index.html` melalui `file://`; OAu
 ## Mengaktifkan Spotify
 
 1. Buat aplikasi di [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
-2. Tambahkan Redirect URI **persis sama** dengan URL PWA yang digunakan. Untuk repo GitHub Pages ini: `https://munggar.github.io/spiffy/`.
+2. Tambahkan Redirect URI **persis sama** dengan URL aplikasi yang sedang dibuka. Untuk situs Netlify ini: `https://spiffy-kvn1.netlify.app/`. Bila domain berubah, gunakan URL HTTPS aktif di kolom Pengaturan.
 3. Salin Spotify Client ID ke Pengaturan → Koneksi layanan musik → Spotify Client ID.
 4. Pastikan Redirect URI di PWA sama, lalu pilih **Hubungkan Spotify** dan setujui izin yang diperlukan.
 5. Cari lagu/artis/album pada halaman Jelajah.
 
-Spotify Client Secret **tidak boleh** dimasukkan ke PWA. OAuth berjalan dengan PKCE. Spotify Web Playback SDK mensyaratkan akun Premium untuk streaming penuh; Spotify Embed tetap mengikuti batasan dan kebijakan Spotify. Kebijakan dan batas akses API ditentukan Spotify dan dapat berubah.
+Katalog Deezer tetap bisa dicari tanpa key; preview hanya berupa cuplikan resmi 30 detik dan tautan `Buka Deezer` membuka layanan untuk pemutaran penuh. Spotify Client Secret **tidak boleh** dimasukkan ke PWA. OAuth berjalan dengan PKCE. Spotify Web Playback SDK mensyaratkan akun Premium untuk streaming penuh; Spotify Embed tetap mengikuti batasan dan kebijakan Spotify. Kebijakan dan batas akses API ditentukan Spotify dan dapat berubah.
 
 ## Mengaktifkan YouTube
 
@@ -54,7 +56,7 @@ API key browser bukan rahasia; pembatasan referrer/API wajib dilakukan. Kuota pe
 
 ## Deploy ke GitHub Pages
 
-Workflow `.github/workflows/pages.yml` akan mengekstrak `auvalys-web-pwa-source.zip` ke folder deploy dan mempublikasikannya ke GitHub Pages setiap push ke `main`. Aktifkan Pages pada repository dengan source **GitHub Actions** bila belum otomatis diaktifkan oleh workflow. Setelah deployment, buka `https://munggar.github.io/spiffy/` dengan Safari lalu pilih Share → Add to Home Screen.
+Situs produksi saat ini berada di `https://spiffy-kvn1.netlify.app/` dan terhubung ke repository GitHub. Setiap push ke branch `main` memperbarui deploy Netlify secara otomatis. Workflow GitHub Actions di repository menjalankan pemeriksaan sintaks JavaScript, manifest, dan aset statis. Untuk memasang di iPhone, buka situs Netlify di Safari lalu pilih Share → Add to Home Screen.
 
 ## Batasan teknis dibandingkan aplikasi Android
 

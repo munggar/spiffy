@@ -1,4 +1,4 @@
-const CACHE_NAME = 'auvalys-web-shell-v2';
+const CACHE_NAME = 'auvalys-web-shell-v3';
 const APP_SHELL = [
   './', './index.html', './styles.css', './app.js', './online.js', './manifest.webmanifest',
   './assets/icon.svg', './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png'
