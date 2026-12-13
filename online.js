@@ -480,8 +480,9 @@
         target.append(create('div', 'online-group-label', 'PLAYLISTS'));
         playlists.slice(0, 3).forEach((item) => target.append(renderSpotifyEntity(item, 'playlist')));
       }
-      if (!target.children.length) target.append(create('div', 'online-empty', 'Tidak ada hasil Spotify. Mencoba katalog Deezer...'));
-      if (!target.children.length) await searchDeezer(query);
+      if (!tracks.length && !artists.length && !albums.length && !playlists.length) {
+        await searchDeezer(query, 'Spotify tidak menemukan hasil. Menampilkan katalog Deezer sebagai cadangan.');
+      }
     } catch (error) {
       console.warn('Spotify tidak tersedia, beralih ke katalog Deezer:', error);
       await searchDeezer(query, 'Spotify belum bisa dipakai (' + error.message + '). Menampilkan katalog Deezer sebagai cadangan.');
