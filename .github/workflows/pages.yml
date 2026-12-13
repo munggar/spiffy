@@ -1,0 +1,74 @@
+name: Build and deploy Auvalys Web PWA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Restore PWA source from uploaded bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          if compgen -G ".source-parts/*.bin" > /dev/null; then
+            cat .source-parts/*.bin > /tmp/auvalys-web-pwa.zip
+            echo "Validating reconstructed PWA archive..."
+            unzip -tq /tmp/auvalys-web-pwa.zip
+            unzip -oq /tmp/auvalys-web-pwa.zip -d .
+            rm -rf .source-parts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "build: restore Auvalys Web PWA source"
+              git push origin HEAD:main
+            fi
+          fi
+
+      - name: Prepare static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          rsync -a --delete \
+            --exclude=".git/" \
+            --exclude=".github/" \
+            --exclude="_site/" \
+            --exclude="README.md" \
+            --exclude="LICENSE" \
+            --exclude="run-local.bat" \
+            ./ _site/
+          test -s _site/index.html
+          test -s _site/manifest.webmanifest
+          test -s _site/sw.js
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
